@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project — Aman Pattnaik</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<header class="pnav">
+  <a class="brand" href="index.html" aria-label="Aman Pattnaik — home"><span class="brand-photo"><img src="assets/aman-240.jpg" alt="" width="34" height="34"></span><span class="brand-name">AMAN PATTNAIK</span></a>
+  <a class="back" href="index.html#projects">← ALL PROJECTS</a>
+  <nav class="others" id="others" aria-label="Other projects"></nav>
+</header>
+
+<main id="main">
+  <section class="phero" aria-labelledby="ph">
+    <div class="phero-in">
+      <span class="picon" id="picon" aria-hidden="true"></span>
+      <div>
+        <div class="kicker" id="pk"></div>
+        <h1 id="ph"></h1>
+        <div class="sub" id="psub"></div>
+        <p class="ov" id="pov"></p>
+        <div class="ctas" id="pcta"></div>
+      </div>
+    </div>
+  </section>
+  <div id="detail"></div>
+  <section class="closing" id="contact">
+  <div class="about-me">
+    <figure class="me"><span class="me-ring"><img src="assets/aman-800.jpg" alt="Aman Pattnaik" width="400" height="400" loading="lazy"></span><figcaption><b>Aman Pattnaik</b><span>[Role · Location]</span></figcaption></figure>
+    <div><h4>ABOUT</h4><p>[A short paragraph about Aman — background, focus, and what connects these three projects.]</p></div>
+  </div>
+    <div><h4>CONTACT</h4><p>[A line inviting people to get in touch.]</p><a class="explore" href="mailto:[AMAN'S EMAIL]">GET IN TOUCH <span aria-hidden="true">→</span></a></div>
+  </section>
+  <nav class="pnext" id="pnext" aria-label="Next project"></nav>
+</main>
+
+<footer><span>© 2026 AMAN PATTNAIK</span><span>NETWORK STATUS · ALL SYSTEMS NOMINAL</span></footer>
+
+<script src="js/projects.js"></script>
+<script>
+(() => {
+  const id = (new URLSearchParams(location.search).get('p') || 'aco').toLowerCase();
+  let i = PROJECTS.findIndex(p => p.id === id); if (i < 0) i = 0;
+  const p = PROJECTS[i], next = PROJECTS[(i + 1) % PROJECTS.length];
+  document.title = `${p.name} — ${p.full} · Aman Pattnaik`;
+
+  document.getElementById('picon').innerHTML = iconInner(p, 'pg-' + p.id);
+  document.getElementById('pk').textContent = `${p.featured ? 'FEATURED · ' : ''}PROJECT ${p.num} · ${p.area}`;
+  document.getElementById('ph').textContent = p.name;
+  document.getElementById('psub').innerHTML = `${p.full}${p.id === 'aco' ? '<span class="st">v6.1 live</span><span class="st">v6.2 built · 154 checks pass</span>' : `<span class="st">${p.status}</span>`}`;
+  document.getElementById('pov').textContent = p.overview;
+  document.getElementById('pcta').innerHTML = `${p.href ? `<a class="explore" href="${p.href}" target="_blank" rel="noopener">OPEN LIVE ${p.name.toUpperCase()} <span aria-hidden="true">↗</span></a>` : `<span class="ghost" style="opacity:.7">LIVE LINK COMING SOON</span>`}<a class="ghost" href="#details">SEE THE DETAILS</a>`;
+
+  const det = document.getElementById('detail');
+  const sec = p.featured ? featuredSection(p) : standardSection(p, i);
+  sec.id = 'details';
+  det.appendChild(sec);
+
+  document.getElementById('others').innerHTML = PROJECTS.map(q => `<a href="project.html?p=${q.id}" class="${q.id === p.id ? 'cur' : ''}" title="${q.name}" aria-label="${q.name}${q.id === p.id ? ' (this page)' : ''}">${iconInner(q, 'og-' + q.id)}</a>`).join('');
+  document.getElementById('pnext').innerHTML = `<a href="project.html?p=${next.id}"><span><small>NEXT PROJECT · ${next.num}</small><b>${next.name}</b></span><span class="arr" aria-hidden="true">→</span></a>`;
+
+  const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .12 });
+  document.querySelectorAll('.project').forEach(s => io.observe(s));
+})();
+</script>
+</body>
+</html>
