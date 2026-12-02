@@ -14,7 +14,7 @@ It's a plain static site: HTML, CSS and JavaScript. There's no framework, no `np
 
 ```
 aman-pattnaik-portfolio/
-├── index.html            Landing page: neural-network hero, projects, about, contact
+├── index.html            Landing page: neural-network hero, projects, About (from the resume), Contact
 ├── project.html          Project detail page (opened as project.html?p=aco|pitstop|bharosa)
 ├── css/site.css          All styles
 ├── js/projects.js        Project names, descriptions, stats, icons and live links
@@ -22,6 +22,7 @@ aman-pattnaik-portfolio/
 │   ├── aco.svg, aco-mark.svg
 │   ├── pitstop.svg       PITstop icon
 │   ├── bharosa.svg       Bharosa icon
+│   ├── iiml.png          IIM Lucknow logo (About → Education)
 │   └── aman-240.jpg, aman-800.jpg   Aman's photo
 ├── favicon.svg / favicon.ico / apple-touch-icon.png   Browser and phone icons (ACO mark)
 ├── og-image.png          Preview image shown when the link is shared (1200×630)
@@ -31,19 +32,20 @@ aman-pattnaik-portfolio/
 
 ---
 
-## Before you deploy: fill in the placeholders
+## Already filled in
 
-These are still marked with square brackets. Search for `[` to find them.
+- Live links for all three products: ACO, PITstop (https://pitstop-woad.vercel.app/home) and Bharosa
+- The About section (experience, skills, certifications, education), written from Aman's resume
+- Contact: amanpattnaik123s@gmail.com and https://www.linkedin.com/in/aman-pattnaik/
+
+## Still to replace (optional)
 
 | What | File and location |
 |---|---|
-| Aman's email | `index.html` and `project.html`: replace `mailto:[AMAN'S EMAIL]` with something like `mailto:aman@example.com` |
-| Role and location | `index.html` and `project.html`: `[Role · Location]` |
-| Contact line | `index.html` and `project.html`: `[A line inviting people to get in touch.]` |
-| PITstop live link | `js/projects.js`: the PITstop entry has `href: ''`. Add the URL once it's live. Until then, clicking PITstop opens its project page. |
+| ACO product screenshot | `js/projects.js`: the ACO visual on its project page shows `[ADD A PRODUCT SCREENSHOT]` |
 | Bharosa source note | `js/projects.js`: the note under the Bharosa visual says *"to be replaced with the official Sansad link."* |
 
-All project text (descriptions, stats, tags, links) lives in **`js/projects.js`**, so most edits happen in that one file.
+All project text (descriptions, stats, tags, links) lives in **`js/projects.js`**. The About and Contact text is in **`index.html`**, in the sections with `id="about"` and `id="contact"`.
 
 ---
 
@@ -90,15 +92,16 @@ vercel --prod          # publish to the production URL
 3. **Check the pages:**
    - `/`: the landing page
    - `/project.html?p=aco`, `?p=pitstop` and `?p=bharosa`: the detail pages
-   - the hero icons open ACO's and Bharosa's live products in a new tab
+   - the hero icons open each live product in a new tab
 
 ---
 
 ## Notes
 
-- **Fonts** (Inter, Space Grotesk, JetBrains Mono) load from Google Fonts, so no font files are bundled.
+- **Fonts:** Fraunces (headings) and Instrument Sans (text and labels) load from Google Fonts, so no font files are bundled.
 - **Performance.** The neural-network animation runs on a canvas. On low-power devices, or when the visitor has turned on *reduce motion*, the site automatically shows a lighter static version.
 - **Live product links:**
   - ACO: https://t-aman-s-compliance-office-v2.vercel.app/kyo
+  - PITstop: https://pitstop-woad.vercel.app/home
   - Bharosa: https://paytm-bharosa.vercel.app
 - **Icon credits.** The PITstop and Bharosa icons use artwork adapted from Microsoft's Fluent Emoji, which is under the MIT licence and free for personal and commercial use.
