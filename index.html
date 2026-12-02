@@ -252,7 +252,7 @@
   const cv = document.getElementById('net'), ctx = cv.getContext('2d');
   const layerNet = document.getElementById('layerNet'), layerAnno = document.getElementById('layerAnno'), glow = document.getElementById('glow');
   const NET = { focus() {}, burst() {} };
-  const BAND = { p: 0, dy: 0, dx: 0, sc: 1 };
+  const BAND = { p: 0, dy: 0, dx: 0, sc: 1, h: innerHeight };
   let W, H, dpr, cx, cy, fibres = [], synapses = [], synGrid = new Map(), layer, chunks, grid, GS = 44, iconPts = [], near = [[], [], []], pulses = [], flashes = [], specks = [];
   const mouse = { x: -1e4, y: -1e4, tx: 0, ty: 0, px: 0, py: 0, inside: false };
   const BLUES = ['22,64,184', '35,72,216', '30,107,255', '30,107,255', '59,130,246', '96,165,250', '147,197,253'];
@@ -417,7 +417,7 @@
     gen(); paintLayer(); indexNet(Math.min(1.25, Math.max(.6, W / 1440))); drawStatic();
   }
 
-  let hl = [0, 0, 0], flashAll = 0, lastT = performance.now();
+  let hl = [0, 0, 0], flashAll = 0, lastT = performance.now(), lastDraw = 0;
   NET.focus = (i) => { if (STATIC) { drawStatic(); return; } const L = near[i]; for (let q = 0; q < 14 && L.length; q++) { const it = L[(Math.random() * L.length) | 0]; pulses.push(newPulse(it.f, Math.random() < .5 ? 1 : -1, true, 0, it.k)); } };
   NET.burst = (i) => { flashAll = 1; hl[i] = 1.4; if (STATIC) return; const L = near[i]; for (let q = 0; q < 30 && L.length; q++) { const it = L[(Math.random() * L.length) | 0]; pulses.push(newPulse(it.f, 1, true, 0, it.k)); } };
 
@@ -436,6 +436,9 @@
 
   function frame(now) {
     if (!layer || !grid) { requestAnimationFrame(frame); return; }
+    // once the hero has collapsed into the bar, 30fps is plenty and leaves the main thread free for scrolling
+    if (BAND.p > .97 && active < 0 && flashAll < .01 && now - lastDraw < 31) { requestAnimationFrame(frame); return; }
+    lastDraw = now;
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; const t = now / 1000;
     // parallax easing
     mouse.px += (mouse.tx - mouse.px) * .06; mouse.py += (mouse.ty - mouse.py) * .06;
@@ -444,8 +447,12 @@
     layerAnno.style.transform = `translate3d(${(mouse.px * 16).toFixed(2)}px,${(mouse.py * 10).toFixed(2)}px,0)`;
     row.style.transform = `translate3d(${(mouse.px * 5 * pf + BAND.dx).toFixed(2)}px,${(mouse.py * 4 * pf + BAND.dy).toFixed(2)}px,0) scale(${BAND.sc.toFixed(4)})`;
 
-    ctx.clearRect(0, 0, W, H);
-    ctx.globalAlpha = .92 + .08 * Math.sin(t * .6); ctx.drawImage(layer, 0, 0, W, H); ctx.globalAlpha = 1;
+    // only paint the strip of canvas the (shrinking) stage actually shows
+    const vy0 = Math.max(0, Math.floor(-BAND.dy - 24)), vh = Math.min(H - vy0, Math.ceil(BAND.h + 48)), clipped = vy0 > 0 || vh < H - 1;
+    ctx.save();
+    if (clipped) { ctx.beginPath(); ctx.rect(0, vy0, W, vh); ctx.clip(); }
+    ctx.clearRect(0, vy0, W, vh);
+    ctx.globalAlpha = .92 + .08 * Math.sin(t * .6); ctx.drawImage(layer, 0, vy0 * dpr, layer.width, vh * dpr, 0, vy0, W, vh); ctx.globalAlpha = 1;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
     // hover illumination of fibres around each icon
@@ -487,6 +494,7 @@
         if (p.hot) { pulses.splice(q, 1); continue; }
         const nf = NET.main[(Math.random() * NET.main.length) | 0]; pulses[q] = newPulse(nf, Math.random() < .7 ? 1 : -1, false, Math.random()); continue;
       }
+      if (clipped && (f.ys[i] < vy0 - 60 || f.ys[i] > vy0 + vh + 60)) continue;
       const fd = f.fd[i], base = p.hot ? 1 : .65, col = p.cyan ? '#22D3EE' : '#1E6BFF';
       const a = p.dir > 0 ? Math.max(0, i - p.trail) : i, b = p.dir > 0 ? i : Math.min(L, i + p.trail);
       strokeRange(f, a, b, base * fd * .6, p.hot ? 1.5 : 1.1, col);
@@ -507,6 +515,7 @@
     ctx.fillStyle = '#1E6BFF';
     for (const s of specks) { s.x += s.vx * dt; s.y += s.vy * dt; if (s.x < 0) s.x = W; if (s.x > W) s.x = 0; if (s.y < H * .25 || s.y > H) s.vy *= -1; ctx.globalAlpha = s.a; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill(); }
     ctx.globalAlpha = 1;
+    ctx.restore();
     requestAnimationFrame(frame);
   }
 
@@ -514,9 +523,16 @@
   const headlineEl = document.querySelector('.headline'), bandbar = document.querySelector('.bandbar');
   const bandId = document.querySelector('.bandbar .bandid'), bandNames = document.querySelector('.bandnames'), bandCta = document.querySelector('.bandcta');
   const bandLabs = HERO.map(p => { const l = document.createElement('span'); l.textContent = p.name; if (p.featured) l.className = 'feat'; bandNames.appendChild(l); return l; });
-  let bandLabY = 0;
-  const measureBand = () => { const fc = nodes[1].querySelector('.core'); bandLabY = fc.offsetWidth * .5 / 2 + (innerWidth < 640 ? 9 : 19); };
-  measureBand(); addEventListener('resize', measureBand);
+  let bandLabY = 0, coreOff = [[0, 0], [0, 0], [0, 0]], rowO = [0, 0];
+  // measure the icon centres once (with the row untransformed), so scrolling never forces a layout read
+  const measureBand = () => {
+    const fc = nodes[1].querySelector('.core'); bandLabY = fc.offsetWidth * .5 / 2 + (innerWidth < 640 ? 9 : 19);
+    const prev = row.style.transform; row.style.transform = 'none';
+    const rr = row.getBoundingClientRect(); rowO = [rr.left, rr.top];
+    coreOff = nodes.map(n => { const r = n.querySelector('.core').getBoundingClientRect(); return [r.left + r.width / 2 - rr.left, r.top + r.height / 2 - rr.top]; });
+    row.style.transform = prev;
+  };
+  measureBand();
   const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);          // smootherstep: gentle start and landing
   let bandTarget = 0, bandCur = 0, bandRun = false, bandLast = 0;
   const applyBand = (e) => {
@@ -525,7 +541,8 @@
     BAND.dy = (bandH * .43 - vh * .6) * e;         // slide the icon row up into the bar, leaving room for names
     BAND.sc = 1 - .5 * e;                           // and shrink the icons
     BAND.dx = (innerWidth < 640 ? Math.min(40, innerWidth * .09) : 0) * e;   // on phones, make room for Aman's name
-    stage.style.height = (vh - (vh - bandH) * e).toFixed(1) + 'px';
+    BAND.h = vh - (vh - bandH) * e;
+    stage.style.height = BAND.h.toFixed(1) + 'px';
     stage.classList.toggle('band', e > .6);
     layerAnno.style.opacity = Math.max(0, 1 - e * 2.6).toFixed(3);
     layerNet.style.opacity = (1 - .38 * e).toFixed(3);   // a calmer network behind the bar
@@ -537,9 +554,8 @@
     if (active >= 0) placeTip(active);
     bandNames.style.opacity = o.toFixed(3);
     row.style.setProperty('--lab', Math.max(0, 1 - e * 2.4).toFixed(3));   // hero labels hand over to the bar names
-    if (o > 0) { const fy = (() => { const r = nodes[1].querySelector('.core').getBoundingClientRect(); return r.top + r.height / 2; })();
-      nodes.forEach((n, k) => { const r = n.querySelector('.core').getBoundingClientRect();
-        bandLabs[k].style.transform = `translate3d(${(r.left + r.width / 2).toFixed(1)}px,${(fy + bandLabY).toFixed(1)}px,0) translateX(-50%)`; }); }
+    if (o > 0) { const pf = 1 - e, ox = rowO[0] + BAND.dx + (STATIC ? 0 : mouse.px * 5 * pf), fy = rowO[1] + BAND.dy + (STATIC ? 0 : mouse.py * 4 * pf) + BAND.sc * coreOff[1][1];
+      nodes.forEach((n, k) => { bandLabs[k].style.transform = `translate3d(${(ox + BAND.sc * coreOff[k][0]).toFixed(1)}px,${(fy + bandLabY).toFixed(1)}px,0) translateX(-50%)`; }); }
     if (STATIC) { layerNet.style.transform = `translate3d(0,${BAND.dy}px,0)`; row.style.transform = `translate3d(${BAND.dx}px,${BAND.dy}px,0) scale(${BAND.sc})`; }
   };
   const bandTick = (now) => {
@@ -566,7 +582,7 @@
   });
   hero.addEventListener('mouseleave', () => { mouse.inside = false; mouse.tx = 0; mouse.ty = 0; });
 
-  let rt, lastW = innerWidth; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) < 40 && W) { placeNodes(); return; } lastW = innerWidth; build(); }, 220); });
+  let rt, lastW = innerWidth; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) < 40 && W) { placeNodes(); measureBand(); onScroll(); return; } lastW = innerWidth; build(); measureBand(); onScroll(); }, 220); });
   // let the headline and icons paint first, then grow the network in with a soft fade
   cv.style.opacity = 0; cv.style.transition = 'opacity 1.2s ease';
   setTimeout(() => { build(); requestAnimationFrame(() => { cv.style.opacity = 1; }); }, 60);
