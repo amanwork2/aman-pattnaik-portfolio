@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/site.css?v=6">
 </head>
 <body>
 
@@ -41,8 +41,8 @@
   <div class="layer" id="layerAnno" aria-hidden="true" style="z-index:15;pointer-events:none">
     <div class="anno hide-sm anno-dim" style="left:6%;top:44%"><span class="x"></span><span>Data flow <b>active</b><span class="bar"></span></span></div>
     <div class="anno hide-sm anno-dim" style="right:6%;top:40%"><span>Trust layer <b>connected</b></span><span class="x"></span></div>
-    <div class="anno hide-sm anno-dim" style="left:12%;top:80%"><span class="x"></span><span>Rule pack <b>live</b></span></div>
-    <div class="anno hide-sm anno-dim" style="right:11%;top:78%"><span>Nodes <b id="nodeCount">—</b> · Latency <b>low</b></span><span class="x"></span></div>
+    <div class="anno hide-sm hide-md anno-dim" style="left:12%;top:80%"><span class="x"></span><span>Rule pack <b>live</b></span></div>
+    <div class="anno hide-sm hide-md anno-dim" style="right:11%;top:78%"><span>Nodes <b id="nodeCount">—</b> · Latency <b>low</b></span><span class="x"></span></div>
   </div>
 
   <div class="row" id="row" role="list" aria-label="Projects"></div>
@@ -135,7 +135,7 @@
 
 <footer><span>© 2026 Aman Pattnaik</span><span>Network status · All systems nominal</span></footer>
 
-<script src="js/projects.js?v=5"></script>
+<script src="js/projects.js?v=6"></script>
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -162,7 +162,7 @@
           </svg>
           <span class="core" data-core="${p.id}">${iconInner(p, 'ig' + i)}</span>
         </span>
-        <span class="plabel"><b>${p.num}</b><span class="pn">${p.name}</span>${p.featured ? '<i class="fb">Featured</i>' : ''}</span>
+        <span class="plabel"><b>${p.num}</b><span class="pn">${p.featured ? p.full : p.name}</span>${p.featured ? '<i class="fb">Featured</i>' : ''}${p.tag ? `<span class="ptag">${p.tag}</span>` : ''}</span>
       </button>
       <div class="info" id="info${i}" role="tooltip">
         <div class="num">Project ${p.num} · ${p.area.charAt(0) + p.area.slice(1).toLowerCase()}</div>
@@ -531,7 +531,9 @@
     const rr = row.getBoundingClientRect(); rowO = [rr.left, rr.top];
     coreOff = nodes.map(n => { const r = n.querySelector('.core').getBoundingClientRect(); return [r.left + r.width / 2 - rr.left, r.top + r.height / 2 - rr.top]; });
     row.style.transform = prev;
+    heroH = hero.offsetHeight;
   };
+  let heroH = hero.offsetHeight;
   measureBand();
   const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);          // smootherstep: gentle start and landing
   let bandTarget = 0, bandCur = 0, bandRun = false, bandLast = 0;
@@ -541,8 +543,11 @@
     BAND.dy = (bandH * .43 - vh * .6) * e;         // slide the icon row up into the bar, leaving room for names
     BAND.sc = 1 - .5 * e;                           // and shrink the icons
     BAND.dx = (innerWidth < 640 ? Math.min(40, innerWidth * .09) : 0) * e;   // on phones, make room for Aman's name
-    BAND.h = vh - (vh - bandH) * e;
+    // the stage's bottom edge stays glued to the page as it scrolls, so the hero rolls straight into the projects
+    BAND.h = STATIC ? vh - (vh - bandH) * e : Math.max(bandH, Math.min(vh, heroH - scrollY));
     stage.style.height = BAND.h.toFixed(1) + 'px';
+    stage.style.setProperty('--fade', Math.max(0, Math.min(1, (BAND.h - bandH) / 220)).toFixed(3));
+    stage.classList.toggle('docked', BAND.h <= bandH + .5);
     stage.classList.toggle('band', e > .6);
     layerAnno.style.opacity = Math.max(0, 1 - e * 2.6).toFixed(3);
     layerNet.style.opacity = (1 - .38 * e).toFixed(3);   // a calmer network behind the bar
@@ -568,7 +573,7 @@
   const onScroll = () => {
     const vh = innerHeight;
     hero.classList.toggle('scrolled', scrollY > 4);  // scroll prompts disappear the moment you scroll
-    const p = STATIC ? (scrollY > vh * .35 ? 1 : 0) : Math.max(0, Math.min(1, scrollY / (vh * .75)));
+    const p = STATIC ? (scrollY > vh * .35 ? 1 : 0) : Math.max(0, Math.min(1, scrollY / Math.max(1, heroH - (innerWidth < 640 ? 118 : 150))));
     bandTarget = STATIC ? p : ease(p);
     if (STATIC) { bandCur = bandTarget; applyBand(bandCur); return; }
     if (!bandRun) { bandRun = true; bandLast = performance.now(); requestAnimationFrame(bandTick); }
@@ -587,6 +592,76 @@
   cv.style.opacity = 0; cv.style.transition = 'opacity 1.2s ease';
   setTimeout(() => { build(); requestAnimationFrame(() => { cv.style.opacity = 1; }); }, 60);
   if (!STATIC) requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* ---- page guide: bar lights up the project in view, a thread tracks progress, buttons are magnetic ---- */
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = document.getElementById('stage');
+  const nodes = [...document.querySelectorAll('.row .node')];
+  const ids = nodes.map(n => (n.querySelector('[data-core]') || {}).dataset?.core);
+  const labs = [...document.querySelectorAll('.bandnames span')];
+  const mist = document.createElement('div'); mist.className = 'mist'; mist.setAttribute('aria-hidden', 'true'); stage.after(mist);   // soft edge under the bar
+
+  // 1. the bar as a guide: light up the project currently on screen
+  const items = [...document.querySelectorAll('.bitem[data-go]')];
+  const seen = new Map();
+  const light = () => {
+    const inView = new Set([...seen].filter(([, r]) => r > 0).map(([id]) => id));   // side-by-side projects light up together
+    stage.classList.toggle('spy', inView.size > 0);
+    nodes.forEach((n, k) => { const on = inView.has(ids[k]); n.classList.toggle('lit', on); if (labs[k]) labs[k].classList.toggle('lit', on); });
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { es.forEach(e => seen.set(e.target.dataset.go, e.isIntersecting ? e.intersectionRatio : 0)); light(); },
+      { rootMargin: '-35% 0px -45% 0px', threshold: [0, .25, .5, .75, 1] });
+    items.forEach(i => io.observe(i));
+  }
+
+  // 2. one thread through the page
+  const secs = [['projects', 'Projects'], ['about', 'About'], ['contact', 'Contact']].map(([id, name]) => ({ el: document.getElementById(id), name })).filter(x => x.el);
+  const th = document.createElement('nav'); th.className = 'thread'; th.setAttribute('aria-label', 'Page sections');
+  th.innerHTML = '<span class="th-track"></span><span class="th-fill"></span>' + secs.map((x, i) => `<a class="th-dot" href="#${x.el.id}" data-i="${i}"><i></i><span>${x.name}</span></a>`).join('');
+  document.body.appendChild(th);
+  const fill = th.querySelector('.th-fill'), dots = [...th.querySelectorAll('.th-dot')];
+  let marks = [], maxS = 1;
+  const measure = () => {
+    maxS = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    marks = secs.map(x => Math.min(1, Math.max(0, (x.el.getBoundingClientRect().top + scrollY - innerHeight * .35) / maxS)));
+    dots.forEach((d, i) => d.style.top = (marks[i] * 100).toFixed(2) + '%');
+  };
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const p = Math.min(1, Math.max(0, scrollY / maxS));
+    fill.style.transform = `scaleY(${p.toFixed(4)})`;
+    th.classList.toggle('show', stage.classList.contains('docked'));
+    let cur = -1; marks.forEach((m, i) => { if (p >= m - .002) cur = i; });
+    dots.forEach((d, i) => { d.classList.toggle('past', i <= cur); d.classList.toggle('cur', i === cur); });
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', () => { measure(); update(); });
+  addEventListener('load', () => { measure(); update(); });
+  measure(); update(); setTimeout(() => { measure(); update(); }, 800);
+
+  // 3. magnetic buttons (mouse only)
+  if (reduce || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const mags = [...document.querySelectorAll('.bandcta, .ab-links .pill, .ct-item .ct-ic, header.top nav a, .th-dot i')];
+  mags.forEach(m => m.classList.add('mag'));
+  let mx = -1e4, my = -1e4, raf = 0;
+  const pull = () => {
+    raf = 0;
+    const rs = mags.map(m => m.getBoundingClientRect());            // read everything first…
+    mags.forEach((m, i) => {                                        // …then write
+      const r = rs[i]; if (!r.width) return;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = mx - cx, dy = my - cy;
+      const reach = Math.max(r.width, r.height) / 2 + 60, d = Math.hypot(dx, dy);
+      if (d < reach) { const k = .28 * (1 - d / reach) + .08; m.style.translate = `${(dx * k).toFixed(1)}px ${(dy * k).toFixed(1)}px`; m.classList.add('pulled'); }
+      else if (m.classList.contains('pulled')) { m.style.translate = ''; m.classList.remove('pulled'); }
+    });
+  };
+  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(pull); }, { passive: true });
+  document.addEventListener('pointerleave', () => { mx = my = -1e4; if (!raf) raf = requestAnimationFrame(pull); });
 })();
 </script>
 </body>

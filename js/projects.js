@@ -4,7 +4,7 @@
    ========================================================= */
 var PROJECTS = [
   {
-    id: 'aco', num: '01', name: 'ACO', full: "Aman's Compliance Office", area: 'Compliance', featured: true,
+    id: 'aco', tag: "All your compliance, one platform.", num: '01', name: 'ACO', full: "Aman's Compliance Office", area: 'Compliance', featured: true,
     facts: ['AI brief on every person and company', 'Options, bonds, funds, IPOs and private placements', 'Communications surveillance in six languages'],
     status: 'v6.1 live · v6.2 tested',
     short: 'A compliance platform for employee trading, communications and third parties — now with an AI brief.',
@@ -16,7 +16,7 @@ var PROJECTS = [
     img: 'assets/aco.svg'
   },
   {
-    id: 'pitstop', img: 'assets/pitstop.svg', num: '02',
+    id: 'pitstop', tag: "Insider-trading checks before you trade.", img: 'assets/pitstop.svg', num: '02',
     facts: ['Pre-clearance verdicts that explain the clause', 'The SDD used to detect leaks, not just log them', 'SEBI rules kept as a versioned rule pack'], name: 'PITstop', full: 'India insider-trading copilot', area: 'Market integrity',
     status: 'Prototype · flows 1–4 built', statusShort: 'Prototype',
     short: "Checks a trade against SEBI's insider-trading rules — and explains the verdict.",
@@ -29,7 +29,7 @@ var PROJECTS = [
            <path d="M20 29l6 6 11-13" stroke-width="2.6"/>`
   },
   {
-    id: 'bharosa', img: 'assets/bharosa.svg', num: '03',
+    id: 'bharosa', tag: "Safer UPI payments, every time.", img: 'assets/bharosa.svg', num: '03',
     facts: ['One trust indicator before the money leaves', 'Trust Passport and Verified QR for payees', 'Works across Paytm, Google Pay and PhonePe'], name: 'Bharosa', full: 'UPI fraud-safety layer', area: 'Payment safety',
     status: 'Concept + working prototype (v3)', statusShort: 'Concept + prototype',
     short: "Know who you're paying, before the money leaves.",
